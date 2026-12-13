@@ -14,8 +14,8 @@ https://github.com/torvalds/linux/blob/master/arch/x86/kernel/cpu/aperfmperf.c *
 #include "freq-utils.h"
 #include "msr-utils.h"
 
-#define MSR_IA32_MPERF 0x000000e7 // Works for AMD Ryzen 5 5500u
-#define MSR_IA32_APERF 0x000000e8 // Works for AMD Ryzen 5 5500u
+#define MSR_IA32_MPERF 0x000000e7 // Works for AMD Ryzen 5 5600x
+#define MSR_IA32_APERF 0x000000e8 // Works for AMD Ryzen 5 5600x
 // #define MSR_PLATFORM_INFO 0x000000ce // Intel specific 
 /*
  * AMD P-State 0 Definition Register (MSRC001_0064 / PStateDef[0])
@@ -43,7 +43,7 @@ unsigned int maximum_frequency;
 /*
  * Initialize the reference frequency in kHz.
  *
- * AMD Family 17h Model 68h:
+ * AMD Family 19h Model 21h:
  * P0 frequency = (FID / DID) * 200 MHz
  */
 int set_frequency_units(int core_ID)

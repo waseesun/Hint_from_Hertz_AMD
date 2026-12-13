@@ -9,7 +9,7 @@ From the repository root:
 ```bash
 sudo modprobe msr
 gcc -O2 -Wall -Wextra -Iutil amd_tests/test_msr_frequency.c \
-    util/freq-utils.c util/msr-utils.c -o amd_tests/test_msr_frequency
+    util/freq-utils.c util/msr-utils.c -o amd_tests/test_msr_frequency.o
 ```
 
 ## Run
@@ -17,7 +17,7 @@ gcc -O2 -Wall -Wextra -Iutil amd_tests/test_msr_frequency.c \
 Use a valid online CPU ID (CPU 2 is the default used in the example):
 
 ```bash
-sudo ./amd_tests/test_msr_frequency 2
+sudo ./amd_tests/test_msr_frequency.o 2
 ```
 
 The program reports the AMD P0 MSR, decoded FID/DID, APERF and MPERF values, calculated P0 reference frequency, APERF/MPERF effective frequency, and the kernel `scaling_cur_freq` value. The MSR read requires root access and the `msr` kernel module.
@@ -39,14 +39,14 @@ Build from the repository root:
 
 ```bash
 gcc -O2 -Wall -Wextra -Iutil amd_tests/test_amd_rapl.c \
-    util/rapl-utils.c util/msr-utils.c -lm -o amd_tests/test_amd_rapl
+    util/rapl-utils.c util/msr-utils.c -lm -o amd_tests/test_amd_rapl.o
 ```
 
 Run (replace `2` with an online CPU allowed to the process):
 
 ```bash
 sudo modprobe msr
-sudo ./amd_tests/test_amd_rapl 2
+sudo ./amd_tests/test_amd_rapl.o 2
 ```
 
 A successful run prints the RAPL unit register, ESU and joules-per-count, plus package/core readings and deltas, ending with `PASS`. If affinity fails, choose an online CPU permitted by the current cpuset. If either counter does not increase, retry and investigate MSR access or counter support; this is a live hardware test, not a compile-only test.

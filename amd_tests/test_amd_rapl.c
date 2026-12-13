@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     uint64_t unit_msr;
     unsigned int esu;
     double unit_joules;
-    double pkg_before, pkg_after, core_before, core_after;
+    double pkg_delta, core_delta, aggregate_delta;
     volatile uint64_t work = 0;
     double start;
     cpu_set_t cpuset;
@@ -55,33 +55,36 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    pkg_before = rapl_msr(cpu, PKG_ENERGY);
-    core_before = rapl_msr(cpu, CORE_ENERGY);
+    /* First calls establish raw-counter baselines and should return zero. */
+    (void)rapl_msr(cpu, PKG_ENERGY);
+    (void)rapl_msr(cpu, CORE_ENERGY);
+    (void)rapl_msr(cpu, CORE_ENERGY_AGGREGATE);
 
-    /* Keep the selected CPU busy for one second to exercise both counters. */
+    /* Keep the selected logical CPU busy to exercise its physical core. */
     start = monotonic_seconds();
     while (monotonic_seconds() - start < 1.0)
         work++;
 
-    pkg_after = rapl_msr(cpu, PKG_ENERGY);
-    core_after = rapl_msr(cpu, CORE_ENERGY);
+    /* Each call now returns energy consumed since its preceding call. */
+    pkg_delta = rapl_msr(cpu, PKG_ENERGY);
+    core_delta = rapl_msr(cpu, CORE_ENERGY);
+    aggregate_delta = rapl_msr(cpu, CORE_ENERGY_AGGREGATE);
 
-    printf("AMD RAPL test on CPU %d\n", cpu);
+    printf("AMD RAPL delta test on CPU %d\n", cpu);
     printf("RAPL power-unit MSR : 0x%016" PRIx64 "\n", unit_msr);
     printf("Energy Status Unit  : %u (%.12g J/count)\n", esu, unit_joules);
-    printf("Package energy      : before %.12f J, after %.12f J, delta %.12f J\n",
-           pkg_before, pkg_after, pkg_after - pkg_before);
-    printf("Core energy         : before %.12f J, after %.12f J, delta %.12f J\n",
-           core_before, core_after, core_after - core_before);
+    printf("Package energy delta: %.12f J\n", pkg_delta);
+    printf("Single-core delta   : %.12f J\n", core_delta);
+    printf("Six-core aggregate  : %.12f J\n", aggregate_delta);
     printf("Work counter        : %" PRIu64 "\n", (uint64_t)work);
 
-    if (pkg_after <= pkg_before || core_after <= core_before) {
+    if (pkg_delta <= 0.0 || core_delta <= 0.0 || aggregate_delta <= 0.0) {
         fprintf(stderr,
-                "FAIL: one or both energy readings did not increase. "
-                "Retry with a valid CPU and check MSR access/counter support.\n");
+                "FAIL: one or more energy deltas did not increase. "
+                "Check MSR access, CPU selection, and counter support.\n");
         return 1;
     }
 
-    puts("PASS: AMD RAPL unit, package counter, and core counter reads are working.");
+    puts("PASS: package, single-core, and six-core aggregate delta reads are advancing.");
     return 0;
 }

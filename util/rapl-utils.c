@@ -119,7 +119,7 @@
 // * AMD Implementation
 
 /*
-  * AMD Family 17h specific RAPL registers
+  * AMD Family 19h Model 21h specific RAPL registers
   */ 
 #define MSR_AMD_RAPL_POWER_UNIT    0xC0010299
 #define MSR_AMD_CORE_ENERGY_STATUS 0xC001029A
@@ -142,26 +142,99 @@ int set_rapl_units(int core_ID)
 }
 
 /*
+ * AMD Family 19h Model 21h:
+ * Read differences with 32-bit counter rollover handling.
+ *
  * Types:
  *     0 = MSR_AMD_PKG_ENERGY_STATUS
  *     1 = MSR_AMD_CORE_ENERGY_STATUS
+ *     2 = Aggregate MSR_AMD_CORE_ENERGY_STATUS across six physical cores
  */
 double rapl_msr(int core_ID, int type)
 {
-	double power = 0;
-	uint64_t result;
+    static int pkg_initialized = 0;
+    static uint32_t previous_pkg = 0;
 
-	// Package Energy
-	if (type == PKG_ENERGY) {
-		result = my_rdmsr_on_cpu(core_ID, MSR_AMD_PKG_ENERGY_STATUS);
-		power = (double)(result & 0xFFFFFFFFULL) * cpu_energy_unit;
-	}
+    static int core_initialized[12] = {0};
+    static uint32_t previous_core[12] = {0};
 
-	// Core Energy
-	if (type == CORE_ENERGY) {
-		result = my_rdmsr_on_cpu(core_ID, MSR_AMD_CORE_ENERGY_STATUS);
-		power = (double)(result & 0xFFFFFFFFULL) * cpu_energy_unit;
-	}
-	
-	return power;
+    static int aggregate_initialized = 0;
+    static uint32_t previous_aggregate[6] = {0};
+
+    uint64_t result;
+    uint32_t current_raw;
+    uint32_t delta_counts;
+    uint64_t total_delta_counts = 0;
+
+    // Package Energy Delta
+    if (type == PKG_ENERGY) {
+        result = my_rdmsr_on_cpu(core_ID, MSR_AMD_PKG_ENERGY_STATUS);
+        current_raw = (uint32_t)(result & 0xFFFFFFFFULL);
+
+        if (!pkg_initialized) {
+            previous_pkg = current_raw;
+            pkg_initialized = 1;
+            return 0.0;
+        }
+
+        delta_counts = current_raw - previous_pkg;
+        previous_pkg = current_raw;
+
+        return (double)delta_counts * cpu_energy_unit;
+    }
+
+    // Single Core Energy Delta
+    if (type == CORE_ENERGY) {
+        if (core_ID < 0 || core_ID >= 12) {
+            return 0.0;
+        }
+
+        result = my_rdmsr_on_cpu(core_ID,MSR_AMD_CORE_ENERGY_STATUS);
+        current_raw = (uint32_t)(result & 0xFFFFFFFFULL);
+
+        if (!core_initialized[core_ID]) {
+            previous_core[core_ID] = current_raw;
+            core_initialized[core_ID] = 1;
+            return 0.0;
+        }
+
+        delta_counts = current_raw - previous_core[core_ID];
+        previous_core[core_ID] = current_raw;
+
+        return (double)delta_counts * cpu_energy_unit;
+    }
+
+    // Aggregate Energy Delta Across Six Physical Cores
+    if (type == CORE_ENERGY_AGGREGATE) {
+
+        static const int physical_core_cpus[6] = {0, 1, 2, 3, 4, 5};
+
+        uint32_t current_core[6];
+
+        for (int i = 0; i < 6; i++) {
+            result = my_rdmsr_on_cpu(physical_core_cpus[i],MSR_AMD_CORE_ENERGY_STATUS);
+            current_core[i] = (uint32_t)(result & 0xFFFFFFFFULL);
+        }
+
+        // Establishes the baseline for all six cores.
+        if (!aggregate_initialized) {
+            for (int i = 0; i < 6; i++) {
+                previous_aggregate[i] = current_core[i];
+            }
+
+            aggregate_initialized = 1;
+            return 0.0;
+        }
+
+        // Calculate rollover-safe delta independently for each core.
+        for (int i = 0; i < 6; i++) {
+            delta_counts = current_core[i] - previous_aggregate[i];
+            total_delta_counts += delta_counts;
+            previous_aggregate[i] = current_core[i];
+        }
+
+        return (double)total_delta_counts * cpu_energy_unit;
+    }
+
+    return 0.0;
 }

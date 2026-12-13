@@ -3,6 +3,7 @@
 
 #define PKG_ENERGY 0
 #define CORE_ENERGY 1
+#define CORE_ENERGY_AGGREGATE 2
 
 // * Intel specific
 // #define PP0_ENERGY 1

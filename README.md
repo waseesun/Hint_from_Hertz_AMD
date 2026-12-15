@@ -4,7 +4,7 @@ DFS leakage toolkit for Hertzbleed-style attacks on Kyber (CPA) and NTTRU (CCA).
 
 ## Requirements
 
-- Intel Core i7-9700, Ubuntu 20.04
+- AMD Ryzen 5 5600X, Ubuntu 22.04
 - Root access for MSR reads
 - Python 3 with `matplotlib`, `numpy`, `pandas`
 - `stress-ng`, `gcc`, AVX2 support

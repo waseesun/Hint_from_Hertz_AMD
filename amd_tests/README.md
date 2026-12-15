@@ -1,6 +1,10 @@
-# AMD MSR utility tests
+# AMD utility tests
 
-These tests exercise the AMD P-state reference-frequency initialization and the existing APERF/MPERF reads in the repository-root `util/` directory. The duplicate utilities under `05-ToyExample/Kyber_measurement/util/` were updated identically; this test directory intentionally tests only `util/`.
+The duplicate utilities under `05-ToyExample/Kyber_measurement/util/` were updated identically; this test directory intentionally tests only `util/`.
+
+# AMD Frequency & MSR utility test
+
+This test exercise the AMD P-state reference-frequency initialization and the existing APERF/MPERF reads in the repository-root `util/` directory.
 
 ## Build
 
@@ -25,7 +29,7 @@ The program reports the AMD P0 MSR, decoded FID/DID, APERF and MPERF values, cal
 ## Expected checks
 
 - P0 should be enabled and FID/DID should be nonzero.
-- P0 reference frequency should be plausible for the CPU (Ryzen 5 5500U nominal base reference is about 2,100,000 kHz).
+- P0 reference frequency should be plausible for the CPU (Ryzen 5 5600X nominal base reference is about 3,700,000 kHz).
 - APERF/MPERF effective frequency should be nonzero and generally in a plausible operating range; it can differ from `scaling_cur_freq` because the measurements are not simultaneous and use different mechanisms.
 - A read error, zero effective frequency, or implausible P0 decode means the test has not passed.
 

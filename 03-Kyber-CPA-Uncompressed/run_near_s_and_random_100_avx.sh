@@ -12,7 +12,8 @@ sudo modprobe msr
 samples=8000	# 120 seconds
 outer=10
 date=`date +"%m%d-%H%M"`
-thread=8 #FIXME
+# thread=8 #FIXME // Intel specific 
+thread=$(grep -c '^processor' /proc/cpuinfo)
 
 # Alert
 echo "This script will take about $(($(($samples/1000))*$outer*100/60)) minitues. Reduce 'outer' if you want a shorter run."

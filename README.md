@@ -1,4 +1,4 @@
-# Hints by Hertz
+# Hints by Hertz (AMD Implementation)
 
 DFS leakage toolkit for Hertzbleed-style attacks on Kyber (CPA) and NTTRU (CCA).
 

@@ -6,6 +6,7 @@ WORKLOAD_ITERS=10000
 SAMPLES=1000
 ROUNDS=5
 TRIALS=10
+# THREADS=8 // Intel Specific
 THREADS=$(grep '^core id' /proc/cpuinfo | wc -l)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="${SCRIPT_DIR}/logs"

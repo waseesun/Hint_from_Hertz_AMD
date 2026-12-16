@@ -83,7 +83,8 @@ static __attribute__((noinline)) int monitor_thread(void *arg)
 	}
 
 	// Initialize measurements
-	double prev_energy = rapl_msr(monitor_core_id, PP0_ENERGY);
+	// double prev_energy = rapl_msr(monitor_core_id, PP0_ENERGY); // Intel specific
+	rapl_msr(monitor_core_id, CORE_ENERGY_AGGREGATE);
 	struct freq_sample_t prev_freq = frequency_msr_raw(monitor_core_id);
 
 	// Collect measurements
@@ -92,7 +93,8 @@ static __attribute__((noinline)) int monitor_thread(void *arg)
 		nanosleep((const struct timespec[]){{0, TIME_BETWEEN_MEASUREMENTS}}, NULL);
 
 		// Read current values
-		double energy = rapl_msr(monitor_core_id, PP0_ENERGY);
+		// double energy = rapl_msr(monitor_core_id, PP0_ENERGY); // Intel specific
+		double energy_delta = rapl_msr(monitor_core_id, CORE_ENERGY_AGGREGATE);
 		struct freq_sample_t freq = frequency_msr_raw(monitor_core_id);
 
 		// Calculate frequency
@@ -101,10 +103,11 @@ static __attribute__((noinline)) int monitor_thread(void *arg)
 		uint32_t khz = (maximum_frequency * aperf_delta) / mperf_delta;
 
 		// Write to file
-		fprintf(output, "%.15f %" PRIu32 "\n", energy - prev_energy, khz);
+		// fprintf(output, "%.15f %" PRIu32 "\n", energy - prev_energy, khz); // Intel specific
+		fprintf(output, "%.15f %" PRIu32 "\n", energy_delta, khz);
 
 		// Update previous values
-		prev_energy = energy;
+		// prev_energy = energy; // Intel specific
 		prev_freq = freq;
 	}
 
@@ -322,7 +325,7 @@ int main(int argc, char *argv[])
 	set_frequency_units(monitor_core_id);
 	frequency_msr_raw(monitor_core_id);
 	set_rapl_units(monitor_core_id);
-	rapl_msr(monitor_core_id, PP0_ENERGY);
+	// rapl_msr(monitor_core_id, PP0_ENERGY); // Intel specific
 
 	// Allocate thread stacks
 	size_t total_stack_size = (num_threads + 1) * STACK_SIZE;

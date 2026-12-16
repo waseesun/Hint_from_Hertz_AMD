@@ -32,4 +32,5 @@ echo "Parameters: samples=${SAMPLES}, outer=${OUTER}"
 echo "Estimated time: ~${TOTAL_MIN} minutes (~$((TOTAL_MIN / 60)) hours)"
 echo ""
 
-/home/yu/miniforge3/bin/python3 "${SCRIPT_DIR}/search.py" -s ${SAMPLES} -o ${OUTER}
+# /home/yu/miniforge3/bin/python3 "${SCRIPT_DIR}/search.py" -s ${SAMPLES} -o ${OUTER} // Author's env
+/home/sun/Desktop/test_code/.venv/bin/python3 "${SCRIPT_DIR}/search.py" -s "${SAMPLES}" -o "${OUTER}"

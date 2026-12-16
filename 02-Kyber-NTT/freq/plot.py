@@ -87,6 +87,7 @@ def main():
         r"$\hat{r}_0\!:\![C_0,\cdots,0,C_1]\!$",
         r"$\hat{r}_0\!:\![C_0;0;,\cdots,C_2,0]\!$",
     ]
+    bin_width = 0.01  # GHz; 10 MHz per bin
 
     # Process each label's frequency data
     for label, trace in freq_label_dict.items():
@@ -106,11 +107,12 @@ def main():
         for sample in trace:
             if abs(sample - samples_mean) <= 6 * samples_std:
                 # Convert to GHz and add small offset for histogram binning
-                samples_filtered.append(sample / 1000000 + 0.05)
+                # samples_filtered.append(sample / 1000000 + 0.05)
+                samples_filtered.append(sample / 1000000 + bin_width / 2)
 
-        # Update min/max for plot range
-        minimum = min(round(min(samples_filtered), 1), minimum)
-        maximum = max(round(max(samples_filtered), 1), maximum)
+        # # Update min/max for plot range
+        # minimum = min(round(min(samples_filtered), 1), minimum)
+        # maximum = max(round(max(samples_filtered), 1), maximum)
 
         # Store data for plotting
         datas.append(samples_filtered)
@@ -118,22 +120,71 @@ def main():
         weights.append(np.ones_like(samples_filtered) / float(len(samples_filtered)))
 
     # Create histogram plot
-    fig, ax = plt.subplots(1, 1, figsize=(3, 2))
-    bins = np.arange(minimum, maximum, 0.1)
-    num, bins, bars = ax.hist(datas, alpha=0.5, bins=bins, weights=weights,
-                               label=labels, align="left", density=True)
+    # fig, ax = plt.subplots(1, 1, figsize=(3, 2))
+    # bins = np.arange(minimum, maximum, 0.1)
+    # num, bins, bars = ax.hist(datas, alpha=0.5, bins=bins, weights=weights,
+    #                            label=labels, align="left", density=True)
 
-    # Add percentage labels on bars
+    # # Add percentage labels on bars
+    # for b in bars:
+    #     ax.bar_label(b, labels=["{:.2f}%".format(i * 10) for i in b.datavalues],
+    #                  label_type='edge', fontsize='xx-small')
+
+    # # Format plot
+    # plt.gca().xaxis.set_major_locator(ticker.MultipleLocator(0.1))
+    # plt.xlabel('Frequency (GHz)')
+    # plt.ylim(0, 11)
+    # plt.ylabel('Probability density')
+    # plt.legend(fontsize=6)
+    # plt.tight_layout(pad=0.1)
+    
+    # Create histogram plot
+    fig, ax = plt.subplots(1, 1, figsize=(5, 3))
+
+    # Calculate bin boundaries from the actual frequency measurements
+    data_min = min(np.min(data) for data in datas)
+    data_max = max(np.max(data) for data in datas)
+
+    bin_start = np.floor(data_min / bin_width) * bin_width
+    bin_end = np.ceil(data_max / bin_width) * bin_width
+
+    bins = np.arange(
+        bin_start,
+        bin_end + bin_width,
+        bin_width
+    )
+
+    num, bins, bars = ax.hist(
+        datas,
+        alpha=0.5,
+        bins=bins,
+        weights=weights,
+        label=labels,
+        align="left",
+        density=True
+    )
+
+    # Label only bins containing at least 1% of a condition's observations.
+    # Smaller-bin labels crowd together near the x-axis and are not useful here.
     for b in bars:
-        ax.bar_label(b, labels=["{:.2f}%".format(i * 10) for i in b.datavalues],
-                     label_type='edge', fontsize='xx-small')
+        percentages = [value * bin_width * 100 for value in b.datavalues]
+        labels_for_bars = [
+            "{:.2f}%".format(percentage) if percentage >= 0.1 else ""
+            for percentage in percentages
+        ]
+
+        ax.bar_label(
+            b,
+            labels=labels_for_bars,
+            label_type="edge",
+            fontsize="xx-small"
+        )
 
     # Format plot
-    plt.gca().xaxis.set_major_locator(ticker.MultipleLocator(0.1))
-    plt.xlabel('Frequency (GHz)')
-    plt.ylim(0, 11)
-    plt.ylabel('Probability density')
-    plt.legend(fontsize=6)
+    ax.xaxis.set_major_locator(ticker.MultipleLocator(0.02))
+    ax.set_xlabel('Frequency (GHz)')
+    ax.set_ylabel('Probability density')
+    ax.legend(fontsize=7)
     plt.tight_layout(pad=0.1)
 
     # Save plot with type and date in filename

@@ -74,7 +74,13 @@ echo "  samples: $SAMPLES"
 echo "  outer: $OUTER"
 echo ""
 
-python3 "$SCRIPT_DIR/search.py" \
+# python3 "$SCRIPT_DIR/search.py" \
+#     -s "$SAMPLES" \
+#     -o "$OUTER" \
+#     -z "$Z_FIXED" \
+#     -p "$PAIR_INDICES"
+
+/home/sun/Desktop/test_code/.venv/bin/python3 "$SCRIPT_DIR/search.py" \
     -s "$SAMPLES" \
     -o "$OUTER" \
     -z "$Z_FIXED" \

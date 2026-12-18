@@ -12,6 +12,6 @@
 #include <unistd.h>
 #include <x86intrin.h>
 
-uint64_t my_rdmsr_on_cpu(int core_ID, int reg);
+uint64_t my_rdmsr_on_cpu(int core_ID, uint32_t reg);
 
 #endif

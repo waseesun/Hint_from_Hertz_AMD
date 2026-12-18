@@ -28,14 +28,14 @@
 
 // Select implementation based on compile-time macro
 #if defined(KYBER_IMPL_AVX2)
-  #include "../kyber/avx2/poly.h"
-  #include "../kyber/avx2/randombytes.h"
+  #include "../../kyber/avx2/poly.h"
+  #include "../../kyber/avx2/randombytes.h"
   #define IMPL_NAME "AVX2"
   #define COEFF_POS_0 0
   #define COEFF_POS_1 16  // AVX2 pair position
 #elif defined(KYBER_IMPL_REF)
-  #include "../kyber/ref/poly.h"
-  #include "../kyber/ref/randombytes.h"
+  #include "../../kyber/ref/poly.h"
+  #include "../../kyber/ref/randombytes.h"
   #define IMPL_NAME "REF"
   #define COEFF_POS_0 0
   #define COEFF_POS_1 1   // Sequential position

@@ -6,7 +6,8 @@ WORKLOAD_ITERS=10000
 SAMPLES=1000
 ROUNDS=5
 TRIALS=10
-THREADS=8
+# THREADS=8 // Intel Specific
+THREADS=$(grep '^core id' /proc/cpuinfo | wc -l)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="${SCRIPT_DIR}/logs"
 
@@ -19,7 +20,7 @@ Options:
   --samples N        Number of time measurements per test (default: 1000)
   --rounds N         Number of [C,C] + [C,0] rounds per trial (default: 5)
   --trials N         Number of independent trials (default: 10)
-  --threads N        Number of parallel threads per measurement (default: 8)
+  --threads N        Number of parallel threads per measurement (default: 12)
   -h, --help         Show this help message
 
 Trial structure:
@@ -38,7 +39,7 @@ Trial structure:
 
 Examples:
   ./run_ntt_time.sh
-  ./run_ntt_time.sh --workload 20000 --samples 2000 --rounds 5 --trials 10 --threads 8
+  ./run_ntt_time.sh --workload 20000 --samples 2000 --rounds 5 --trials 10 --threads 12
 EOF
 }
 

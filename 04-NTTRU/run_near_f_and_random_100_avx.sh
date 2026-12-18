@@ -11,7 +11,8 @@ TOTAL_LOGICAL_CORES=$(grep '^core id' /proc/cpuinfo | wc -l)
 # Parameters matching bak/local_avx/run-local_cpa_nttru.sh
 SAMPLES=${SAMPLES:-20000}   # 20000 ms = 20 seconds per selector (CPA default)
 OUTER=${OUTER:-10}          # 10 outer loops (CPA default)
-THREADS=${THREADS:-8}       # 8 threads (CPA default)
+# THREADS=${THREADS:-8}       # 8 threads (CPA default) // Intel specific
+THREADS=${THREADS:-12}      # 12 threads (CPA default) // For Ryzen 5 5600x
 TRIPLE_INDEX=${TRIPLE_INDEX:-0}
 TOPK=${TOPK:-3}
 

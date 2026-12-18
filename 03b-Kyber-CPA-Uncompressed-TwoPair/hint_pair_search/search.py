@@ -79,7 +79,7 @@ def measure_pair_tournament(pair, pair_index, samples, outer, thread, parent_dir
     os.makedirs(tmp_dir, exist_ok=True)
 
     driver_cmd = f"cd {parent_dir} && sudo ./bin/driver_indcpa_avx {samples} {outer}"
-    subprocess.run(driver_cmd, shell=True, capture_output=True)
+    subprocess.run(driver_cmd, shell=True, check=True)
 
     subprocess.run(f"sudo chown -R $USER:$USER {tmp_dir}", shell=True)
 

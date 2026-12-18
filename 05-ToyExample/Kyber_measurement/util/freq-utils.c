@@ -9,13 +9,21 @@ https://github.com/torvalds/linux/blob/master/arch/x86/kernel/cpu/aperfmperf.c *
 #include <stdlib.h>
 #include <strings.h>
 #include <unistd.h>
+#include <time.h>
 
 #include "freq-utils.h"
 #include "msr-utils.h"
 
-#define MSR_IA32_MPERF 0x000000e7
-#define MSR_IA32_APERF 0x000000e8
-#define MSR_PLATFORM_INFO 0x000000ce
+#define MSR_IA32_MPERF 0x000000e7 // Works for AMD Ryzen 5 5600x
+#define MSR_IA32_APERF 0x000000e8 // Works for AMD Ryzen 5 5600x
+// #define MSR_PLATFORM_INFO 0x000000ce // Intel specific 
+/*
+ * AMD P-State 0 Definition Register (MSRC001_0064 / PStateDef[0])
+ *
+ * Replaces Intel's MSR_PLATFORM_INFO (0xCE) to obtain the nominal P0 base
+ * reference frequency for APERF/MPERF effective-frequency scaling.
+ */
+#define MSR_AMD_PSTATE0 0xC0010064
 
 // This is CPU-specific
 unsigned int maximum_frequency;
@@ -25,11 +33,47 @@ unsigned int maximum_frequency;
  * See Intel SDM for information, or also see here:
  * https://stackoverflow.com/a/16271541/5192980
  */
+// int set_frequency_units(int core_ID) // Intel specific 
+// {
+// 	maximum_frequency = ((my_rdmsr_on_cpu(core_ID, MSR_PLATFORM_INFO) >> 8) & 0xFF) * 100000;
+// 	// printf("Maximum frequency %u\n", maximum_frequency);
+// 	return 0;
+// }
+
+/*
+ * Initialize the reference frequency in kHz.
+ *
+ * AMD Family 19h Model 21h:
+ * P0 frequency = (FID / DID) * 200 MHz
+ */
 int set_frequency_units(int core_ID)
 {
-	maximum_frequency = ((my_rdmsr_on_cpu(core_ID, MSR_PLATFORM_INFO) >> 8) & 0xFF) * 100000;
-	// printf("Maximum frequency %u\n", maximum_frequency);
-	return 0;
+    uint64_t pstate0;
+    unsigned int fid, did;
+
+    maximum_frequency = 0;
+
+    pstate0 = my_rdmsr_on_cpu(core_ID, MSR_AMD_PSTATE0);
+
+    /* Check whether P0 is enabled (bit 63). */
+    if ((pstate0 & (1ULL << 63)) == 0) {
+        fprintf(stderr, "freq-utils: AMD P0 is disabled\n");
+        return -1;
+    }
+
+    /* Extract FID[7:0] and DID[13:8]. */
+    fid = (unsigned int)(pstate0 & 0xFF);
+    did = (unsigned int)((pstate0 >> 8) & 0x3F);
+
+    if (fid == 0 || did == 0) {
+        fprintf(stderr, "freq-utils: invalid AMD P0 FID/DID\n");
+        return -1;
+    }
+
+    /* Calculate P0 frequency in kHz. */
+    maximum_frequency = (unsigned int)(((uint64_t)fid * 200000U) / did);
+
+    return 0;
 }
 
 /*

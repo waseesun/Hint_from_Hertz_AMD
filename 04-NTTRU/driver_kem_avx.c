@@ -40,21 +40,24 @@ static __attribute__((noinline)) int monitor(void *in)
 		perror("output file");
 	}
 
-	double energy, prev_energy = rapl_msr(attacker_core_ID, PP0_ENERGY);
+	// double energy, prev_energy = rapl_msr(attacker_core_ID, PP0_ENERGY); // Intel specific
+	rapl_msr(attacker_core_ID, CORE_ENERGY_AGGREGATE);
 	struct freq_sample_t freq_sample, prev_freq_sample = frequency_msr_raw(attacker_core_ID);
 
 	for (uint64_t i = 0; i < arg->iters; i++) {
 		nanosleep((const struct timespec[]){{0, TIME_BETWEEN_MEASUREMENTS}}, NULL);
 
-		energy = rapl_msr(attacker_core_ID, PP0_ENERGY);
+		// energy = rapl_msr(attacker_core_ID, PP0_ENERGY); // Intel specific
+		double energy_delta = rapl_msr(attacker_core_ID, CORE_ENERGY_AGGREGATE);
 		freq_sample = frequency_msr_raw(attacker_core_ID);
 
 		uint64_t aperf_delta = freq_sample.aperf - prev_freq_sample.aperf;
 		uint64_t mperf_delta = freq_sample.mperf - prev_freq_sample.mperf;
 		uint32_t khz = (maximum_frequency * aperf_delta) / mperf_delta;
-		fprintf(output_file, "%.15f %" PRIu32 "\n", energy - prev_energy, khz);
+		// fprintf(output_file, "%.15f %" PRIu32 "\n", energy - prev_energy, khz); // Intel specific
+		fprintf(output_file, "%.15f %" PRIu32 "\n", energy_delta, khz);
 
-		prev_energy = energy;
+		// prev_energy = energy; // Intel specific
 		prev_freq_sample = freq_sample;
 	}
 
@@ -112,7 +115,7 @@ int main(int argc, char *argv[])
 	set_frequency_units(attacker_core_ID);
 	frequency_msr_raw(attacker_core_ID);
 	set_rapl_units(attacker_core_ID);
-	rapl_msr(attacker_core_ID, PP0_ENERGY);
+	// rapl_msr(attacker_core_ID, PP0_ENERGY); // Intel specific
 
 	for (int i = 0; i < outer * num_selectors; i++) {
 		arg.guess_z = guess_z[i % num_selectors];
